@@ -22,6 +22,7 @@ import {
 import { uploadToBucket, useSignedUrl } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 import type { FeedPost } from "@/lib/famous.server";
+import { useUsernameAvailability } from "@/hooks/use-username-availability";
 
 function PostThumb({ post }: { post: FeedPost }) {
   const url = useSignedUrl("media", post.mediaUrl);
@@ -89,6 +90,10 @@ export function ProfileView({ userId }: { userId?: string }) {
   });
 
   const isSelf = profileQuery.data?.isSelf ?? false;
+  const usernameAvailability = useUsernameAvailability(
+    form.username,
+    editing && form.username.trim().toLowerCase() !== (profile?.username ?? ""),
+  );
 
   const savedQuery = useQuery({
     queryKey: ["saved-posts"],
@@ -131,6 +136,11 @@ export function ProfileView({ userId }: { userId?: string }) {
   }
 
   async function handleSave() {
+    const usernameChanged = form.username.trim().toLowerCase() !== (profile?.username ?? "");
+    if (usernameChanged && usernameAvailability.status !== "available") {
+      toast.error("Choose an available username before saving");
+      return;
+    }
     setBusy(true);
     try {
       await saveProfile({
@@ -201,46 +211,45 @@ export function ProfileView({ userId }: { userId?: string }) {
           }}
         />
 
-        <dl className="flex flex-1 justify-around text-center">
-          <div>
-            <dt className="text-xs text-muted-foreground">Posts</dt>
-            <dd className="text-base font-semibold">{profile.counts.posts}</dd>
+        <div className="min-w-0 flex-1">
+          <dl className="flex justify-between gap-2 text-center">
+            <div>
+              <dt className="text-xs text-muted-foreground">Posts</dt>
+              <dd className="text-base font-semibold">{profile.counts.posts}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Followers</dt>
+              <dd className="text-base font-semibold">{profile.counts.followers}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Following</dt>
+              <dd className="text-base font-semibold">{profile.counts.following}</dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex items-center gap-2 border-t border-border pt-2">
+            <Sparkles className="size-4 shrink-0 text-neon-pink" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold">AI video quality</span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                {profile.quality.scanned > 0
+                  ? `${profile.quality.scanned} upload${profile.quality.scanned === 1 ? "" : "s"} inspected`
+                  : "Automatic upload inspection"}
+                {isSelf && profile.quality.flagged > 0 ? ` · ${profile.quality.flagged} restricted` : ""}
+              </span>
+            </span>
+            {profile.quality.scanned > 0 ? (
+              <span className="shrink-0 text-sm font-bold text-neon-pink" aria-label={`${profile.quality.avgStars.toFixed(1)} out of 5 AI stars`}>
+                ★ {profile.quality.avgStars.toFixed(1)}
+              </span>
+            ) : null}
           </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Followers</dt>
-            <dd className="text-base font-semibold">{profile.counts.followers}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Following</dt>
-            <dd className="text-base font-semibold">{profile.counts.following}</dd>
-          </div>
-        </dl>
+        </div>
       </div>
 
       <div className="mt-4">
         <p className="text-sm font-semibold">{profile.displayName || profile.username}</p>
         <p className="text-xs text-muted-foreground">@{profile.username}</p>
         {profile.bio ? <p className="mt-2 text-sm">{profile.bio}</p> : null}
-      </div>
-
-      <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2">
-          <Sparkles className="size-5 text-neon-pink" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">AI Video Quality</p>
-          <p className="text-xs text-muted-foreground">
-            {profile.quality.scanned > 0
-              ? `Average ${profile.quality.avgStars.toFixed(1)}/5 across ${profile.quality.scanned} scanned upload${profile.quality.scanned === 1 ? "" : "s"}`
-              : "Uploads are scanned automatically for safety and quality."}
-            {isSelf && profile.quality.flagged > 0 ? ` · ${profile.quality.flagged} restricted` : ""}
-          </p>
-        </div>
-        {profile.quality.scanned > 0 ? (
-          <span className="text-base font-bold text-neon-pink">
-            ★ {profile.quality.avgStars.toFixed(1)}
-          </span>
-        ) : null}
       </div>
 
       <div className="mt-4">
@@ -280,6 +289,15 @@ export function ProfileView({ userId }: { userId?: string }) {
               onChange={(event) => setForm({ ...form, username: event.target.value })}
               className="bg-surface-2"
             />
+            {form.username.trim().toLowerCase() !== profile.username ? (
+              <p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
+                {usernameAvailability.status === "checking" ? "Checking availability…" : null}
+                {usernameAvailability.status === "available" ? "Username is available" : null}
+                {usernameAvailability.status === "taken" ? "That username is already taken" : null}
+                {usernameAvailability.status === "invalid" ? "Use 3–24 lowercase letters, numbers, dots, or underscores" : null}
+                {usernameAvailability.status === "error" ? "Could not check right now; try again shortly" : null}
+              </p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-name">Display name</Label>
@@ -300,7 +318,11 @@ export function ProfileView({ userId }: { userId?: string }) {
               className="bg-surface-2"
             />
           </div>
-          <Button onClick={handleSave} disabled={busy} className="bg-brand w-full">
+          <Button
+            onClick={handleSave}
+            disabled={busy || (form.username.trim().toLowerCase() !== profile.username && usernameAvailability.status !== "available")}
+            className="bg-brand w-full"
+          >
             {busy ? "Saving…" : "Save profile"}
           </Button>
         </div>

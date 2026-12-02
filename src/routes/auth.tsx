@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { BrandLogo } from "@/components/famous/BrandLogo";
+import { useUsernameAvailability } from "@/hooks/use-username-availability";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -37,6 +38,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
+  const usernameAvailability = useUsernameAvailability(username, mode === "signup");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -46,6 +48,10 @@ function AuthPage() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (mode === "signup" && usernameAvailability.status !== "available") {
+      toast.error("Choose an available username before creating your account");
+      return;
+    }
     setBusy(true);
     try {
       if (mode === "signup") {
@@ -111,6 +117,13 @@ function AuthPage() {
                   maxLength={24}
                   className="bg-surface-2"
                 />
+                <p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
+                  {usernameAvailability.status === "checking" ? "Checking availability…" : null}
+                  {usernameAvailability.status === "available" ? "Username is available" : null}
+                  {usernameAvailability.status === "taken" ? "That username is already taken" : null}
+                  {usernameAvailability.status === "invalid" ? "Use 3–24 lowercase letters, numbers, dots, or underscores" : null}
+                  {usernameAvailability.status === "error" ? "Could not check right now; try again shortly" : null}
+                </p>
               </div>
             ) : null}
 
@@ -143,7 +156,11 @@ function AuthPage() {
               />
             </div>
 
-            <Button type="submit" disabled={busy} className="bg-brand w-full shadow-neon">
+            <Button
+              type="submit"
+              disabled={busy || (mode === "signup" && usernameAvailability.status !== "available")}
+              className="bg-brand w-full shadow-neon"
+            >
               {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
             </Button>
           </form>

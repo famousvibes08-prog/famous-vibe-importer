@@ -28,6 +28,13 @@ export type FeedPost = {
   aiFlagged: boolean;
 };
 
+export type SearchProfile = {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+};
+
 export type Story = {
   id: string;
   mediaUrl: string;
@@ -181,6 +188,50 @@ export function getFeedFor(supabase: Client, userId: string | null) {
 
 export function getVibesFor(supabase: Client, userId: string | null) {
   return loadRankedFeed(supabase, userId, true);
+}
+
+export async function searchProfiles(supabase: Client, query: string): Promise<SearchProfile[]> {
+  const term = query.trim().replace(/^@/, "").replace(/[^a-zA-Z0-9._ -]/g, "").slice(0, 60);
+  if (term.length < 2) return [];
+  const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
+  const pattern = `%${escapedTerm}%`;
+  const [usernames, displayNames] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id,username,display_name,avatar_url")
+      .ilike("username", pattern)
+      .limit(30),
+    supabase
+      .from("profiles")
+      .select("id,username,display_name,avatar_url")
+      .ilike("display_name", pattern)
+      .limit(30),
+  ]);
+  if (usernames.error) throw new Error(usernames.error.message);
+  if (displayNames.error) throw new Error(displayNames.error.message);
+
+  const profiles = new Map<string, SearchProfile>();
+  for (const profile of [...(usernames.data ?? []), ...(displayNames.data ?? [])]) {
+    profiles.set(profile.id, {
+      id: profile.id,
+      username: profile.username,
+      displayName: profile.display_name,
+      avatarUrl: profile.avatar_url,
+    });
+  }
+  return [...profiles.values()].sort((a, b) => a.username.localeCompare(b.username)).slice(0, 30);
+}
+
+export async function isUsernameAvailable(
+  supabase: Client,
+  userId: string | null,
+  username: string,
+): Promise<boolean> {
+  let query = supabase.from("profiles").select("id").eq("username", username).limit(1);
+  if (userId) query = query.neq("id", userId);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(error.message);
+  return !data;
 }
 
 export async function insertPost(

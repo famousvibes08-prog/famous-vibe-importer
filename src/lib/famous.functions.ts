@@ -24,6 +24,8 @@ import {
   resolveShortCode,
   loadActiveStories,
   insertStory,
+  isUsernameAvailable,
+  searchProfiles as searchProfileRows,
 } from "./famous.server";
 
 const postIdSchema = z.object({ postId: z.string().uuid() });
@@ -35,6 +37,22 @@ export const getFeed = createServerFn({ method: "GET" })
 export const getVibes = createServerFn({ method: "GET" })
   .middleware([optionalSupabaseAuth])
   .handler(async ({ context }) => getVibesFor(context.supabase, context.userId));
+
+export const getProfileSearch = createServerFn({ method: "GET" })
+  .middleware([optionalSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ query: z.string().max(80) }).parse(data))
+  .handler(async ({ data, context }) => searchProfileRows(context.supabase, data.query));
+
+export const checkUsernameAvailability = createServerFn({ method: "GET" })
+  .middleware([optionalSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({ username: z.string().min(3).max(24).regex(/^[a-z0-9._]+$/) })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => ({
+    available: await isUsernameAvailable(context.supabase, context.userId, data.username),
+  }));
 
 export const getStories = createServerFn({ method: "GET" })
   .middleware([optionalSupabaseAuth])
