@@ -291,10 +291,22 @@ export function VibeCard({
           ) : null}
         </div>
         {post.caption ? <p className="line-clamp-2 text-sm">{post.caption}</p> : null}
-        <div className="flex items-center gap-2 overflow-hidden text-xs">
-          <span className="reel-disc grid size-7 shrink-0 place-items-center rounded-full border border-foreground/60 bg-surface-2"><Disc3 className="size-5" /></span>
-          <span className="min-w-0 overflow-hidden"><span className="reel-track"><span className="pr-8">Original sound · @{post.author.username}</span><span className="pr-8" aria-hidden="true">Original sound · @{post.author.username}</span></span></span>
-        </div>
+        <Link
+          to="/audio/$postId"
+          params={{ postId: post.id }}
+          aria-label={`View original sound by @${post.author.username}`}
+          className="flex min-w-0 items-center gap-2 overflow-hidden text-xs"
+        >
+          <span className="reel-disc grid size-7 shrink-0 place-items-center rounded-full border border-foreground/60 bg-surface-2">
+            <Disc3 className="size-5" />
+          </span>
+          <span className="min-w-0 overflow-hidden">
+            <span className="reel-track">
+              <span className="pr-8">Original sound · @{post.author.username}</span>
+              <span className="pr-8" aria-hidden="true">Original sound · @{post.author.username}</span>
+            </span>
+          </span>
+        </Link>
         {post.aiStars != null ? (
           <span className="text-xs font-semibold text-neon-pink" title="AI quality score">
             AI ★ {post.aiStars}

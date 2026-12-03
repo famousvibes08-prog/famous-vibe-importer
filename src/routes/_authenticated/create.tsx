@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { AppShell } from "@/components/famous/AppShell";
 import { Button } from "@/components/ui/button";
@@ -11,12 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { analyzePostQuality, createPost } from "@/lib/famous.functions";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { analyzePostQuality, createPost, getVibes } from "@/lib/famous.functions";
 import { captureMediaFrame } from "@/lib/quality";
 import { uploadToBucket } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/create")({
+  validateSearch: z.object({ audio: z.string().uuid().optional() }),
   head: () => ({
     meta: [
       { title: "Create a post — FamousVibe" },
@@ -33,7 +36,8 @@ export const Route = createFileRoute("/_authenticated/create")({
   component: CreatePage,
 });
 
-function withTags(caption: string, tags: string) {
+function withTags(caption: string, tags: string, title: string) {
+  const description = [title.trim(), caption.trim()].filter(Boolean).join("\n\n").slice(0, 2000);
   const list = Array.from(
     new Set(
       tags
@@ -42,23 +46,33 @@ function withTags(caption: string, tags: string) {
         .filter(Boolean),
     ),
   ).slice(0, 10);
-  if (list.length === 0) return caption;
-  return [caption, ...list.map((tag) => `#${tag}`)].join(" ").slice(0, 2200);
+  if (list.length === 0) return description;
+  return [description, ...list.map((tag) => `#${tag}`)].join(" ").slice(0, 2200);
 }
 
 function CreatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { audio } = Route.useSearch();
   const submit = useServerFn(createPost);
   const analyze = useServerFn(analyzePostQuality);
+  const fetchVibes = useServerFn(getVibes);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [tags, setTags] = useState("");
+  const [selectedAudioId, setSelectedAudioId] = useState(audio ?? "");
   const [isVibe, setIsVibe] = useState(false);
   const [busy, setBusy] = useState(false);
+  const vibeSounds = useQuery({ queryKey: ["vibes"], queryFn: () => fetchVibes() });
+  const selectedAudio = vibeSounds.data?.find((post) => post.id === selectedAudioId);
+
+  useEffect(() => {
+    setSelectedAudioId(audio ?? "");
+  }, [audio]);
 
   useEffect(() => {
     if (!file) {
@@ -80,7 +94,7 @@ function CreatePage() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("You need to be signed in");
       const { path } = await uploadToBucket("media", auth.user.id, file);
-      const { id } = await submit({ data: { mediaPath: path, mediaType, caption: withTags(caption.trim(), tags), isVibe } });
+      const { id } = await submit({ data: { mediaPath: path, mediaType, caption: withTags(caption, tags, title), isVibe } });
       try {
         const frame = await captureMediaFrame(file);
         if (frame) {
@@ -148,7 +162,19 @@ function CreatePage() {
 
       <div className="mt-4 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="caption">Caption</Label>
+          <Label htmlFor="title">Title</Label>
+          <Input
+            id="title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={120}
+            placeholder="Give your video a title"
+            className="bg-surface-2"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="caption">Description</Label>
           <Textarea
             id="caption"
             value={caption}
@@ -157,6 +183,27 @@ function CreatePage() {
             placeholder="Say something about this vibe…"
             className="min-h-24 bg-surface-2"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="soundtrack">Audio</Label>
+          <Select value={selectedAudioId} onValueChange={setSelectedAudioId}>
+            <SelectTrigger id="soundtrack" className="bg-surface-2">
+              <SelectValue placeholder="Choose original sound" />
+            </SelectTrigger>
+            <SelectContent>
+              {(vibeSounds.data ?? []).map((sound) => (
+                <SelectItem key={sound.id} value={sound.id}>
+                  Original sound · @{sound.author.username}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {selectedAudio ? (
+            <p className="flex items-center gap-2 text-xs text-neon-pink">
+              <Sparkles className="size-3.5" /> Selected: Original sound · @{selectedAudio.author.username}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2">

@@ -16,6 +16,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as VibesRouteImport } from './routes/vibes'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AudioPostIdRouteImport } from './routes/audio.$postId'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as VCodeRouteImport } from './routes/v.$code'
 import { Route as VibePostIdRouteImport } from './routes/vibe.$postId'
@@ -54,6 +55,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AudioPostIdRoute = AudioPostIdRouteImport.update({
+  id: '/audio/$postId',
+  path: '/audio/$postId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileUserIdRoute = ProfileUserIdRouteImport.update({
   id: '/profile/$userId',
   path: '/profile/$userId',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/vibes': typeof VibesRoute
   '/create': typeof AuthenticatedCreateRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/audio/$postId': typeof AudioPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/v/$code': typeof VCodeRoute
   '/vibe/$postId': typeof VibePostIdRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/vibes': typeof VibesRoute
   '/create': typeof AuthenticatedCreateRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/audio/$postId': typeof AudioPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/v/$code': typeof VCodeRoute
   '/vibe/$postId': typeof VibePostIdRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/vibes': typeof VibesRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/audio/$postId': typeof AudioPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/v/$code': typeof VCodeRoute
   '/vibe/$postId': typeof VibePostIdRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/vibes'
     | '/create'
     | '/profile'
+    | '/audio/$postId'
     | '/profile/$userId'
     | '/v/$code'
     | '/vibe/$postId'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/vibes'
     | '/create'
     | '/profile'
+    | '/audio/$postId'
     | '/profile/$userId'
     | '/v/$code'
     | '/vibe/$postId'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/vibes'
     | '/_authenticated/create'
     | '/_authenticated/profile'
+    | '/audio/$postId'
     | '/profile/$userId'
     | '/v/$code'
     | '/vibe/$postId'
@@ -148,6 +160,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ExploreRoute: typeof ExploreRoute
   VibesRoute: typeof VibesRoute
+  AudioPostIdRoute: typeof AudioPostIdRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   VCodeRoute: typeof VCodeRoute
   VibePostIdRoute: typeof VibePostIdRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/audio/$postId': {
+      id: '/audio/$postId'
+      path: '/audio/$postId'
+      fullPath: '/audio/$postId'
+      preLoaderRoute: typeof AudioPostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/$userId': {
       id: '/profile/$userId'
       path: '/profile/$userId'
@@ -247,6 +267,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ExploreRoute: ExploreRoute,
   VibesRoute: VibesRoute,
+  AudioPostIdRoute: AudioPostIdRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
   VCodeRoute: VCodeRoute,
   VibePostIdRoute: VibePostIdRoute,
