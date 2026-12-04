@@ -19,3 +19,10 @@
 - [x] Make ratings AI-only: removed manual star input from reels and feed; overlays and posts now show the AI score, and the AI prompt targets 4-5 stars for good uploads.
 - [x] Add tags to the upload flow (comma separated, appended as #hashtags to the caption).
 - [ ] Confirm the AI flag and star score end-to-end with a real upload on a physical phone (blocked: real-device browser testing).
+
+- [x] Make AI quality grades deterministic: good = 4 stars, excellent = 5, and unsafe = 1; inspect three upload frames.
+- [x] Move the AI quality summary beside the profile picture and add separate video/profile search tabs.
+- [x] Add an original-sound detail screen and preload its selected sound in the upload screen.
+- [x] Add title, description, tags, and original-sound selection to the upload screen.
+- [ ] Apply case-insensitive database username uniqueness and save upload cover, trim, and sound-source metadata (blocked: Lovable Cloud is paused).
+- [ ] Add persisted trim-window and cover-image controls to upload (blocked: Lovable Cloud must be resumed first).

@@ -16,3 +16,6 @@
 - Store ephemeral social content with an explicit expiry timestamp and filter it in both access rules and reads, because Stories must disappear after 24 hours.
 - Run upload AI quality checks through `src/lib/quality.server.ts` with the shared gateway helpers in `lovable-ai.server.ts`, importing the module only inside server-function handlers, because gateway code and the API key must stay out of the client bundle.
 - Capture upload preview frames in the browser (`src/lib/quality.ts`) and send them as base64 image data URLs, because server-side video decoding is unavailable.
+- Keep reused-sound screens public and pass the source reel into authenticated creation, because remix attribution must stay connected to its original creator.
+- Keep AI quality-band-to-star conversion in a pure tested helper, because good and excellent model verdicts must map consistently to four or five stars.
+- Keep profile discovery and username availability in auth-optional server functions, because public discovery must respect the existing row access rules.
