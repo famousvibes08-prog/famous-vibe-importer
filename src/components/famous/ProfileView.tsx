@@ -90,6 +90,7 @@ export function ProfileView({ userId }: { userId?: string }) {
   });
 
   const isSelf = profileQuery.data?.isSelf ?? false;
+  const profile = profileQuery.data;
   const usernameAvailability = useUsernameAvailability(
     form.username,
     editing && form.username.trim().toLowerCase() !== (profile?.username ?? ""),
@@ -102,7 +103,6 @@ export function ProfileView({ userId }: { userId?: string }) {
   });
 
   const avatarUrl = useSignedUrl("avatars", profileQuery.data?.avatarUrl ?? null);
-  const profile = profileQuery.data;
 
   async function handleFollow() {
     if (!profile) return;

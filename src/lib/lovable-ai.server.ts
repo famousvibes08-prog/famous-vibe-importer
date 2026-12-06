@@ -10,7 +10,7 @@ export function streamQualityAssessment(imageDataUrl: string) {
         role: "user",
         content: [
           { type: "input_text", text: "Assess this FamousVibe upload's safety and visual quality." },
-          { type: "input_image", image_url: imageDataUrl },
+          { type: "input_image", image_url: imageDataUrl, detail: "high" },
         ],
       },
     ],

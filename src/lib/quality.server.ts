@@ -29,9 +29,6 @@ export async function runQualityCheck(imageDataUrl: string): Promise<QualityVerd
 
     for await (const event of stream) {
       if (event.type === "response.output_text.delta") output.push(event.delta);
-      if (event.type === "response.failed") {
-        throw new Error("The AI could not finish the quality check");
-      }
     }
 
     const parsed = verdictSchema.parse(JSON.parse(output.join("")));
