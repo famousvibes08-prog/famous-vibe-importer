@@ -26,5 +26,5 @@
 - [x] Add title, description, tags, and original-sound selection to the upload screen.
 - [ ] Apply case-insensitive database username uniqueness and save upload cover, trim, and sound-source metadata (blocked: Lovable Cloud is paused).
 - [ ] Add persisted trim-window and cover-image controls to upload (blocked: Lovable Cloud must be resumed first).
-- [x] Redirect the legacy /index address to Home and verify local and published pages return 200; no 1016 was reproduced.
-- [ ] Resolve any recurring Error 1016 if it returns (blocked: current preview responds 401 and the hosted backend is paused; need the exact failing URL).
+- [x] Redirect local /index to Home; the published root returns 200 and no 1016 was reproduced.
+- [ ] Restore playable videos/resolve any recurring 1016 (blocked: Lovable Cloud remains paused by user choice; app health shows no outage and published page returns 200).
